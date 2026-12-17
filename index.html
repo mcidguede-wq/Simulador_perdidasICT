@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador ICT (RD 346/2011) - Mejor y Peor Toma</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    button:hover { background: #475569; }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.1); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full { grid-column: span 2; }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.9rem;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi .title { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge.bad { background: rgba(239, 68, 68, 0.2); color: var(--bad); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: rgba(15, 23, 42, 0.5); }
+    tr.total-row td { font-weight: 700; color: var(--accent); border-top: 2px solid var(--surface-2); }
+
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Simulador de Pérdidas ICT (RD 346/2011)</h1>
+        <p>Cálculo de atenuación y niveles en Mejor y Peor Toma para TDT (47–70 dBµV) y SAT/FI (47–77 dBµV).</p>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="loadExample()">Cargar edificio de ejemplo (5 plantas)</button>
+        <button onclick="resetDefaults()">Reiniciar valores</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- PANEL DE ENTRADA -->
+      <div>
+        <div class="card">
+          <h2>1. Arquitectura y Cabecera</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Nº de Plantas</label>
+              <input type="number" id="plantas" min="1" step="1" value="5" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Viviendas / Planta</label>
+              <input type="number" id="viviendas" min="1" step="1" value="2" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Nivel Cabecera TDT (dBµV)</label>
+              <input type="number" id="cabTDT" step="0.5" value="105" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Nivel Cabecera SAT (dBµV)</label>
+              <input type="number" id="cabSAT" step="0.5" value="110" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Cable Coaxial (dB / 100 m)</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Atenuación TDT (700/862 MHz)</label>
+              <input type="number" id="attCableTDT" min="0" step="0.5" value="19" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Atenuación SAT (2150 MHz)</label>
+              <input type="number" id="attCableSAT" min="0" step="0.5" value="31" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Distribución Mejor (m)</label>
+              <input type="number" id="lenDistMejor" min="0" step="1" value="4" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Distribución Peor (m)</label>
+              <input type="number" id="lenDistPeor" min="0" step="1" value="22" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Dispersión Mejor (m)</label>
+              <input type="number" id="lenDispMejor" min="0" step="1" value="5" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Dispersión Peor (m)</label>
+              <input type="number" id="lenDispPeor" min="0" step="1" value="14" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Interior Mejor (m)</label>
+              <input type="number" id="lenIntMejor" min="0" step="1" value="6" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Long. Interior Peor (m)</label>
+              <input type="number" id="lenIntPeor" min="0" step="1" value="18" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. Elementos Pasivos (dB)</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Deriv. Paso TDT (dB/ud)</label>
+              <input type="number" id="derPasoTDT" min="0" step="0.1" value="2.0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Deriv. Paso SAT (dB/ud)</label>
+              <input type="number" id="derPasoSAT" min="0" step="0.1" value="2.5" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Derivación Mejor TDT (dB)</label>
+              <input type="number" id="derMejTDT" min="0" step="0.5" value="20" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Derivación Mejor SAT (dB)</label>
+              <input type="number" id="derMejSAT" min="0" step="0.5" value="20" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Derivación Peor TDT (dB)</label>
+              <input type="number" id="derPeorTDT" min="0" step="0.5" value="12" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Derivación Peor SAT (dB)</label>
+              <input type="number" id="derPeorSAT" min="0" step="0.5" value="12" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>PAU + Repartidor TDT (dB)</label>
+              <input type="number" id="pauTDT" min="0" step="0.5" value="8.0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>PAU + Repartidor SAT (dB)</label>
+              <input type="number" id="pauSAT" min="0" step="0.5" value="9.5" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Toma Final BAT TDT (dB)</label>
+              <input type="number" id="tomaTDT" min="0" step="0.5" value="1.5" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Toma Final BAT SAT (dB)</label>
+              <input type="number" id="tomaSAT" min="0" step="0.5" value="2.0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Conectores / Empalmes TDT</label>
+              <input type="number" id="conTDT" min="0" step="0.2" value="1.0" oninput="calculate()">
+            </div>
+            <div class="field">
+              <label>Conectores / Empalmes SAT</label>
+              <input type="number" id="conSAT" min="0" step="0.2" value="1.5" oninput="calculate()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL DE RESULTADOS -->
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="title">Mejor Toma TDT</div>
+            <div class="val" id="kpiMejTDT">--</div>
+            <div class="sub" id="statusMejTDT"></div>
+          </div>
+          <div class="kpi">
+            <div class="title">Peor Toma TDT</div>
+            <div class="val" id="kpiPeorTDT">--</div>
+            <div class="sub" id="statusPeorTDT"></div>
+          </div>
+          <div class="kpi">
+            <div class="title">Mejor Toma SAT</div>
+            <div class="val" id="kpiMejSAT">--</div>
+            <div class="sub" id="statusMejSAT"></div>
+          </div>
+          <div class="kpi">
+            <div class="title">Peor Toma SAT</div>
+            <div class="val" id="kpiPeorSAT">--</div>
+            <div class="sub" id="statusPeorSAT"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Desequilibrio (Diferencia Mejor vs. Peor Toma)</h2>
+          <div class="kpi-grid" style="margin-bottom:0;">
+            <div class="kpi">
+              <div class="title">Diferencia TDT</div>
+              <div class="val" id="diffTDT">--</div>
+              <div class="sub" id="diffStatusTDT"></div>
+            </div>
+            <div class="kpi">
+              <div class="title">Diferencia SAT</div>
+              <div class="val" id="diffSAT">--</div>
+              <div class="sub" id="diffStatusSAT"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Desglose de Pérdidas (Atenuación en dB)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th>Mejor TDT</th>
+                <th>Peor TDT</th>
+                <th>Mejor SAT</th>
+                <th>Peor SAT</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+          <p class="note">
+            * Rango reglamentario ICT (RD 346/2011): <strong>TDT: 47–70 dBµV</strong> | <strong>SAT (FI): 47–77 dBµV</strong>.
+            Se recomienda que la diferencia entre la mejor y la peor toma no supere ~12–15 dB en TDT (máx. 16 dB para cumplir con holgura).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const getVal = (id) => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+    const getRaw = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+    function badge(ok, textOk, textBad) {
+      return ok
+        ? `<span class="badge ok">${textOk}</span>`
+        : `<span class="badge bad">${textBad}</span>`;
+    }
+
+    function calculate() {
+      const plantas = Math.max(1, Math.round(getVal('plantas')));
+      const cabTDT = getRaw('cabTDT');
+      const cabSAT = getRaw('cabSAT');
+
+      const attCableTDT = getVal('attCableTDT') / 100;
+      const attCableSAT = getVal('attCableSAT') / 100;
+
+      const lenMej = getVal('lenDistMejor') + getVal('lenDispMejor') + getVal('lenIntMejor');
+      const lenPeor = getVal('lenDistPeor') + getVal('lenDispPeor') + getVal('lenIntPeor');
+
+      const cableMejTDT = lenMej * attCableTDT;
+      const cablePeorTDT = lenPeor * attCableTDT;
+      const cableMejSAT = lenMej * attCableSAT;
+      const cablePeorSAT = lenPeor * attCableSAT;
+
+      // En la peor toma se atraviesan (plantas - 1) derivadores en paso
+      const pasosPeor = Math.max(0, plantas - 1);
+      const pasoPeorTDT = pasosPeor * getVal('derPasoTDT');
+      const pasoPeorSAT = pasosPeor * getVal('derPasoSAT');
+
+      const derMejTDT = getVal('derMejTDT');
+      const derPeorTDT = getVal('derPeorTDT');
+      const derMejSAT = getVal('derMejSAT');
+      const derPeorSAT = getVal('derPeorSAT');
+
+      const pauTDT = getVal('pauTDT');
+      const pauSAT = getVal('pauSAT');
+      const tomaTDT = getVal('tomaTDT');
+      const tomaSAT = getVal('tomaSAT');
+      const conTDT = getVal('conTDT');
+      const conSAT = getVal('conSAT');
+
+      const totMejTDT = cableMejTDT + derMejTDT + pauTDT + tomaTDT + conTDT;
+      const totPeorTDT = cablePeorTDT + pasoPeorTDT + derPeorTDT + pauTDT + tomaTDT + conTDT;
+
+      const totMejSAT = cableMejSAT + derMejSAT + pauSAT + tomaSAT + conSAT;
+      const totPeorSAT = cablePeorSAT + pasoPeorSAT + derPeorSAT + pauSAT + tomaSAT + conSAT;
+
+      const nivMejTDT = cabTDT - totMejTDT;
+      const nivPeorTDT = cabTDT - totPeorTDT;
+      const nivMejSAT = cabSAT - totMejSAT;
+      const nivPeorSAT = cabSAT - totPeorSAT;
+
+      const diffTDT = Math.abs(nivMejTDT - nivPeorTDT);
+      const diffSAT = Math.abs(nivMejSAT - nivPeorSAT);
+
+      // KPIs
+      document.getElementById('kpiMejTDT').textContent = `${nivMejTDT.toFixed(1)} dBµV`;
+      document.getElementById('statusMejTDT').innerHTML = badge(nivMejTDT >= 47 && nivMejTDT <= 70, 'CUMPLE (47–70)', 'FUERA DE RANGO');
+
+      document.getElementById('kpiPeorTDT').textContent = `${nivPeorTDT.toFixed(1)} dBµV`;
+      document.getElementById('statusPeorTDT').innerHTML = badge(nivPeorTDT >= 47 && nivPeorTDT <= 70, 'CUMPLE (47–70)', 'FUERA DE RANGO');
+
+      document.getElementById('kpiMejSAT').textContent = `${nivMejSAT.toFixed(1)} dBµV`;
+      document.getElementById('statusMejSAT').innerHTML = badge(nivMejSAT >= 47 && nivMejSAT <= 77, 'CUMPLE (47–77)', 'FUERA DE RANGO');
+
+      document.getElementById('kpiPeorSAT').textContent = `${nivPeorSAT.toFixed(1)} dBµV`;
+      document.getElementById('statusPeorSAT').innerHTML = badge(nivPeorSAT >= 47 && nivPeorSAT <= 77, 'CUMPLE (47–77)', 'FUERA DE RANGO');
+
+      document.getElementById('diffTDT').textContent = `${diffTDT.toFixed(1)} dB`;
+      document.getElementById('diffStatusTDT').innerHTML = diffTDT <= 16
+        ? `<span class="badge ok">Óptimo / Aceptable</span>`
+        : `<span class="badge warn">Desequilibrio elevado</span>`;
+
+      document.getElementById('diffSAT').textContent = `${diffSAT.toFixed(1)} dB`;
+      document.getElementById('diffStatusSAT').innerHTML = diffSAT <= 20
+        ? `<span class="badge ok">Óptimo / Aceptable</span>`
+        : `<span class="badge warn">Desequilibrio elevado</span>`;
+
+      // Tabla desglose
+      const rows = [
+        ['Cable coaxial (total m)', cableMejTDT, cablePeorTDT, cableMejSAT, cablePeorSAT],
+        [`Pérdidas de paso (${pasosPeor} deriv.)`, 0, pasoPeorTDT, 0, pasoPeorSAT],
+        ['Derivación en planta', derMejTDT, derPeorTDT, derMejSAT, derPeorSAT],
+        ['PAU + Repartidor interior', pauTDT, pauTDT, pauSAT, pauSAT],
+        ['Toma final (BAT)', tomaTDT, tomaTDT, tomaSAT, tomaSAT],
+        ['Conectores y empalmes', conTDT, conTDT, conSAT, conSAT],
+      ];
+
+      let html = rows.map(r => `
+        <tr>
+          <td>${r[0]}</td>
+          <td>${r[1].toFixed(2)} dB</td>
+          <td>${r[2].toFixed(2)} dB</td>
+          <td>${r[3].toFixed(2)} dB</td>
+          <td>${r[4].toFixed(2)} dB</td>
+        </tr>
+      `).join('');
+
+      html += `
+        <tr class="total-row">
+          <td>ATENUACIÓN TOTAL</td>
+          <td>${totMejTDT.toFixed(2)} dB</td>
+          <td>${totPeorTDT.toFixed(2)} dB</td>
+          <td>${totMejSAT.toFixed(2)} dB</td>
+          <td>${totPeorSAT.toFixed(2)} dB</td>
+        </tr>
+      `;
+
+      document.getElementById('breakdownBody').innerHTML = html;
+    }
+
+    function loadExample() {
+      document.getElementById('plantas').value = 5;
+      document.getElementById('viviendas').value = 2;
+      document.getElementById('cabTDT').value = 105;
+      document.getElementById('cabSAT').value = 110;
+      document.getElementById('attCableTDT').value = 19;
+      document.getElementById('attCableSAT').value = 31;
+      document.getElementById('lenDistMejor').value = 4;
+      document.getElementById('lenDistPeor').value = 22;
+      document.getElementById('lenDispMejor').value = 5;
+      document.getElementById('lenDispPeor').value = 14;
+      document.getElementById('lenIntMejor').value = 6;
+      document.getElementById('lenIntPeor').value = 18;
+      document.getElementById('derPasoTDT').value = 2.0;
+      document.getElementById('derPasoSAT').value = 2.5;
+      document.getElementById('derMejTDT').value = 20;
+      document.getElementById('derMejSAT').value = 20;
+      document.getElementById('derPeorTDT').value = 12;
+      document.getElementById('derPeorSAT').value = 12;
+      document.getElementById('pauTDT').value = 8.0;
+      document.getElementById('pauSAT').value = 9.5;
+      document.getElementById('tomaTDT').value = 1.5;
+      document.getElementById('tomaSAT').value = 2.0;
+      document.getElementById('conTDT').value = 1.0;
+      document.getElementById('conSAT').value = 1.5;
+      calculate();
+    }
+
+    function resetDefaults() {
+      loadExample();
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
